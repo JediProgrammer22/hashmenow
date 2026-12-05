@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Evidence dashboard</h1>
+<p class="sub">Every item is re-checked each time this page loads: hash status, custody chain, time gaps, and log integrity.</p>
+<div class="stats">
+  <div class="stat"><b>{{ counts.total }}</b><span>Items tracked</span></div>
+  <div class="stat"><b>{{ counts.ok }}</b><span>Clean</span></div>
+  <div class="stat"><b>{{ counts.warn }}</b><span>Needs review</span></div>
+  <div class="stat"><b>{{ counts.bad }}</b><span>Integrity problem</span></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>Item</th><th>Case</th><th>Status</th><th>Flags</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('evidence', eid=r.ev.id) }}">{{ r.ev.label }}</a></td>
+    <td>{{ r.ev.case_number }}</td>
+    <td><span class="pill {{ r.status }}">{{ {'ok':'Clean','warn':'Review','bad':'Problem'}[r.status] }}</span></td>
+    <td>{% for f in r.flags %}<div class="hash">{{ f[0] }}</div>{% else %}None{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

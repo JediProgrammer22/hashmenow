@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#hashmenow: Evidence Integrity Tracker</title>
+<meta name="description" content="#hashmenow fingerprints each evidence file with SHA-256, records every handoff in an append-only log, and flags changed files, broken chains, time gaps and edited records. A digital forensics capstone prototype.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050f0b">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Barlow+Condensed:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261205a">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 24 24"><path d="M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4.5M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3L7 21M17 3l-2 18M4 8.5h17M3 15.5h17"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="nav-pill">
+    <a class="brand" href="#top" aria-label="#hashmenow home">
+      <img src="img/logo-mark.png" alt="" width="32" height="32">
+      <span>hashmenow</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#story">Story</a>
+      <a href="#how">How it works</a>
+      <a href="#flags">Flags</a>
+      <a href="#tool">Demo</a>
+      <a href="#poster">Poster</a>
+      <a href="#about">About</a>
+    </nav>
+    <a class="btn mint sm" href="#tool">Try the demo</a>
+  </div>
+</header>
+
+<main id="main">
+<!-- ============================================ HERO -->
+<section class="hero" id="top">
+  <canvas class="rain" id="rain" aria-hidden="true"></canvas>
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="tag"><span class="live-dot" aria-hidden="true"></span>Digital forensics capstone, IT 499</p>
+      <h1><span class="dim">Prove the evidence</span> never changed.</h1>
+      <p class="lede">#hashmenow fingerprints every file with SHA-256 the moment it is collected, records each handoff in a log that cannot be edited, and flags anything that breaks the chain of custody.</p>
+      <div class="cta-row">
+        <a class="btn mint" href="#tool">Try the demo <svg class="ico"><use href="#i-arrow"/></svg></a>
+        <a class="btn line" href="#story"><svg class="ico"><use href="#i-play"/></svg> Watch the 48-hour story</a>
+      </div>
+    </div>
+
+    <div class="hero-stage">
+      <figure class="mock" aria-label="Preview of the #hashmenow tool checking the demo's sample evidence">
+        <div class="mock-bar" aria-hidden="true">
+          <span class="mock-dots"><i></i><i></i><i></i></span>
+          <span class="mock-url"><svg class="ico"><use href="#i-lock"/></svg>hashmenow.com</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-head"><b>Fingerprint check</b><span class="mock-case">Case 2026-12-4, portable hard drive</span></div>
+          <div class="mock-top">
+            <div class="mock-gauge" id="hero-gauge" style="--p:0">
+              <svg viewBox="0 0 200 120" aria-hidden="true">
+                <path class="g-track" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/>
+                <path class="g-fill" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/>
+              </svg>
+              <div class="g-val"><b id="hero-pct">0%</b><small>match</small></div>
+            </div>
+            <div class="mock-hashes">
+              <small>Original SHA-256, logged at collection</small>
+              <code id="hero-hash" aria-label="Original fingerprint"></code>
+              <small>The file right now</small>
+              <code id="hero-hash2" aria-label="Current fingerprint"></code>
+            </div>
+          </div>
+          <div class="mock-verdict" id="hero-verdict"><span class="v-ico"><svg class="ico"><use href="#i-check"/></svg></span>Match. The file is unchanged.</div>
+          <ol class="mock-log" id="hero-log" aria-label="Custody log"></ol>
+        </div>
+      </figure>
+      <p class="mock-note">Computed live in your browser from the demo's sample evidence.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ EXPLAINER VIDEO -->
+<section class="explainer" id="story" aria-labelledby="story-h">
+  <div class="wrap">
+    <p class="explainer__eyebrow">The first 48 hours</p>
+    <h2 class="explainer__title" id="story-h">Why evidence integrity can't stop at the write blocker</h2>
+    <div class="explainer__frame">
+      <video controls playsinline preload="metadata" poster="media/explainer-poster.webp">
+        <source src="media/explainer.mp4" type="video/mp4">
+        Your browser can't play this video. <a href="media/explainer.mp4">Download the explainer (MP4)</a>.
+      </video>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ RESULTS -->
+<section class="results-wrap" aria-labelledby="results-h">
+  <div class="wrap">
+    <div class="results-head">
+      <div class="sh-l"><span class="eyebrow"><i>01</i>Results</span><h2 id="results-h">Tested against tampering</h2></div>
+      <p>Batch tests on randomly generated sample files. A single flipped bit, an added or removed byte, and a deleted file were all detected.</p>
+    </div>
+    <ul class="results">
+      <li class="tile mint"><span class="t-ico"><svg class="ico"><use href="#i-hash"/></svg></span><span class="t-name">Tampered files caught</span><b><span data-count="20">20</span><small>of 20</small></b></li>
+      <li class="tile mint"><span class="t-ico"><svg class="ico"><use href="#i-check"/></svg></span><span class="t-name">False alarms on untouched files</span><b><span data-count="0">0</span><small>of 20</small></b></li>
+      <li class="tile mint"><span class="t-ico"><svg class="ico"><use href="#i-lock"/></svg></span><span class="t-name">Log edits blocked by the database</span><b><span data-count="20">20</span><small>of 20</small></b></li>
+      <li class="tile mint"><span class="t-ico"><svg class="ico"><use href="#i-flag"/></svg></span><span class="t-name">Forged records caught by the hash chain</span><b><span data-count="10">10</span><small>of 10</small></b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================ HOW IT WORKS -->
+<section class="section" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sh-l"><span class="eyebrow"><i>02</i>Method</span><h2 id="how-h">How it works</h2></div>
+      <p>Four steps follow each item from the scene to the courtroom.</p>
+    </div>
+    <figure class="how-video reveal">
+      <div class="hv-frame">
+        <video id="hero-video" src="media/hero-loop.mp4" poster="media/how-poster.webp" autoplay muted playsinline preload="metadata" aria-label="Animation: an evidence file is scanned, its SHA-256 fingerprint is computed, and the integrity check passes"></video>
+        <span class="hv-label" aria-hidden="true">#hashmenow / evidence scan / sample data</span>
+        <button class="vid-toggle" id="vid-toggle" type="button" aria-label="Pause animation"><svg class="ico" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <figcaption>Every file goes through the same check: scan it, compute its SHA-256 fingerprint, and confirm it still matches.</figcaption>
+    </figure>
+    <ol class="bento">
+      <li class="b-card b-wide reveal">
+        <img src="img/fingerprint.webp" alt="" loading="lazy" width="1100" height="614">
+        <div class="b-body"><span class="b-n"><b>1</b>Step 1 of 4</span><h3>Fingerprint at collection</h3><p>When a file is logged, #hashmenow computes its SHA-256 hash. Change one bit and the fingerprint no longer matches.</p></div>
+      </li>
+      <li class="b-card reveal">
+        <img src="img/handoff.webp" alt="" loading="lazy" width="1100" height="614">
+        <div class="b-body"><span class="b-n"><b>2</b>Step 2 of 4</span><h3>Log every handoff</h3><p>Each transfer goes into an append-only log. Every record is sealed with a hash that includes the one before it.</p></div>
+      </li>
+      <li class="b-card reveal">
+        <img src="img/chain.webp" alt="" loading="lazy" width="1100" height="614">
+        <div class="b-body"><span class="b-n"><b>3</b>Step 3 of 4</span><h3>Flag problems automatically</h3><p>A changed file, a handoff from the wrong person, a gap over 48 hours, or an edited record is flagged on its own.</p></div>
+      </li>
+      <li class="b-card b-wide reveal">
+        <img src="img/report.webp" alt="" loading="lazy" width="1100" height="614">
+        <div class="b-body"><span class="b-n"><b>4</b>Step 4 of 4</span><h3>Print the custody report</h3><p>One document per item with both fingerprints, every flag, the full custody history and signature lines. Producing it never writes to the log.</p></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================ FLAGS -->
+<section class="section" id="flags" aria-labelledby="flags-h">
+  <div class="wrap">
+    <div class="sec-head">
+        <div class="sh-l"><span class="eyebrow"><i>03</i>Detection</span><h2 id="flags-h">Five things it catches</h2></div>
+        <p>Every item ends up clean, worth a review, or a problem.</p>
+      </div>
+    <div class="flags-grid">
+    <div class="flags-copy">
+
+      <figure class="lock-fig reveal">
+        <img src="img/log.webp" alt="A stack of glowing translucent blocks sealed with a lock" loading="lazy" width="1100" height="614">
+        <figcaption>Two layers protect the log. The database refuses edits, and the hash chain exposes any record changed by someone who got around that.</figcaption>
+      </figure>
+    </div>
+    <ul class="codes">
+      <li class="code bad reveal"><span class="c-sev"><svg class="ico"><use href="#i-bad"/></svg>Problem</span><b>HASH_MISMATCH</b><p>The file no longer matches the fingerprint recorded at collection.</p></li>
+      <li class="code bad reveal"><span class="c-sev"><svg class="ico"><use href="#i-bad"/></svg>Problem</span><b>BROKEN_CHAIN</b><p>A handoff came from someone the record says never held the item.</p></li>
+      <li class="code bad reveal"><span class="c-sev"><svg class="ico"><use href="#i-bad"/></svg>Problem</span><b>LOG_TAMPERED</b><p>A custody record no longer matches its seal, so the log was changed outside the app.</p></li>
+      <li class="code warn reveal"><span class="c-sev"><svg class="ico"><use href="#i-warn"/></svg>Review</span><b>TIME_GAP</b><p>More than 48 hours passed between log entries with nothing recorded.</p></li>
+      <li class="code warn reveal"><span class="c-sev"><svg class="ico"><use href="#i-warn"/></svg>Review</span><b>UNVERIFIED</b><p>Nobody has re-checked the item since it was logged.</p></li>
+    </ul>
+  </div>
+  </div>
+</section>
+
+<!-- ============================================ TOOL -->
+<section class="section tool-sec" id="tool" aria-labelledby="tool-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sh-l"><span class="eyebrow"><i>04</i>Simulation</span><h2 id="tool-h">Run the simulation</h2></div>
+      <p>Two parts. First, pick a seized device and make a verified copy of it. Then play the evidence handler and try to get away with something. Everything runs in your browser. Nothing you type is saved or sent anywhere.</p>
+    </div>
+
+    <div class="console tilt">
+      <ol class="stepper" aria-label="Simulation progress">
+        <li id="td-p1" class="on"><span class="sp-n"><svg class="ico"><use href="#i-hash"/></svg></span><span><b>Part 1: Acquire the evidence</b><small>Pick a device and make a verified copy</small></span></li>
+        <li id="td-p2"><span class="sp-n"><svg class="ico"><use href="#i-lock"/></svg></span><span><b>Part 2: Keep the chain of custody</b><small>Handle the evidence and try to cheat</small></span></li>
+      </ol>
+
+      <!-- PART 1a: pick -->
+      <div id="td-pick" class="part">
+        <div class="case-head">
+          <p class="case-kicker">Forensic training unit</p>
+          <h3 class="case-title">Choose your evidence</h3>
+          <p class="case-lede">A device was seized in case 2026-12-4. Pick one to examine. You will image it through a write blocker, prove the copy is exact, then take it through the chain of custody. These are sample devices with made-up contents.</p>
+        </div>
+        <div class="devs">
+          <button type="button" class="dev" id="td-dev-laptop">
+            <span class="dev-photo"><img src="img/dev-hdd.webp" alt="" width="1200" height="670" loading="lazy"></span>
+            <span class="dev-body">
+              <span class="dev-top"><span class="dev-n">01</span><span class="dev-case">Case 2026-12-4</span></span>
+              <span class="dev-sub">Evidence item 01, 512 GB</span>
+              <span class="dn">Portable hard drive</span>
+              <span class="dev-meta"><small>Seized from</small><span>Finance office, desk drawer</span></span>
+              <span class="ds">A 2.5-inch drive in a USB enclosure, thought to hold copied payroll files.</span>
+              <span class="dev-open">Open evidence file <svg class="ico"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+          <button type="button" class="dev" id="td-dev-usb">
+            <span class="dev-photo"><img src="img/dev-usb.webp" alt="" width="1200" height="670" loading="lazy"></span>
+            <span class="dev-body">
+              <span class="dev-top"><span class="dev-n">02</span><span class="dev-case">Case 2026-12-4</span></span>
+              <span class="dev-sub">Evidence item 02, 32 GB</span>
+              <span class="dn">USB flash drive</span>
+              <span class="dev-meta"><small>Seized from</small><span>Employee's jacket pocket</span></span>
+              <span class="ds">Small enough to leave the building unnoticed. Last plugged in the night of the incident.</span>
+              <span class="dev-open">Open evidence file <svg class="ico"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+          <button type="button" class="dev" id="td-dev-phone">
+            <span class="dev-photo"><img src="img/dev-phone.webp" alt="" width="1200" height="670" loading="lazy"></span>
+            <span class="dev-body">
+              <span class="dev-top"><span class="dev-n">03</span><span class="dev-case">Case 2026-12-4</span></span>
+              <span class="dev-sub">Evidence item 03, 128 GB</span>
+              <span class="dn">Smartphone</span>
+              <span class="dev-meta"><small>Seized from</small><span>Conference room table</span></span>
+              <span class="ds">Messages, photos and location history that could place someone at the scene.</span>
+              <span class="dev-open">Open evidence file <svg class="ico"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+          <button type="button" class="dev" id="td-dev-sd">
+            <span class="dev-photo"><img src="img/dev-sd.webp" alt="" width="1200" height="670" loading="lazy"></span>
+            <span class="dev-body">
+              <span class="dev-top"><span class="dev-n">04</span><span class="dev-case">Case 2026-12-4</span></span>
+              <span class="dev-sub">Evidence item 04, 64 GB</span>
+              <span class="dn">Memory card</span>
+              <span class="dev-meta"><small>Seized from</small><span>Security camera, loading dock</span></span>
+              <span class="ds">Camera footage from the night of the incident, if nobody has overwritten it.</span>
+              <span class="dev-open">Open evidence file <svg class="ico"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PART 1b: acquire -->
+      <div id="td-acq" class="part" hidden>
+        <div class="part-h"><h3 id="td-acqt">Acquire the evidence</h3><p class="hint">Investigators never work on the original. They copy it through a write blocker and prove the copy is exact. Real drives take hours. This takes a few seconds.</p></div>
+        <div class="acq-grid">
+          <div class="acq-rig" aria-hidden="true">
+            <div class="rig-dev"><img id="td-rigdev" src="img/dev-hdd.webp" alt="" width="1200" height="670"><span>Original</span></div>
+            <div class="rig-wire"><i></i></div>
+            <div class="rig-wb" id="td-wb"><svg class="ico"><use href="#i-lock"/></svg><span>Write blocker</span></div>
+            <div class="rig-wire copy"><i></i></div>
+            <div class="rig-img"><svg class="ico"><use href="#i-hash"/></svg><span>Image file</span></div>
+          </div>
+          <ol class="acq-steps">
+            <li id="td-st1"><span class="as-n">1</span><div><b>Connect through a write blocker</b><p class="hint" id="td-s1">Waiting...</p></div></li>
+            <li id="td-st2"><span class="as-n">2</span><div><b>Copy every sector to an image file</b><div class="bar"><span id="td-bar"></span></div><p class="hint" id="td-s2">Waiting...</p></div></li>
+            <li id="td-s3box"><span class="as-n">3</span><div><b>Hash the device and the image</b>
+              <div class="hashbox"><small id="td-a0l">Fingerprint of the original device</small><div class="hash" id="td-a0"></div></div>
+              <div class="hashbox"><small id="td-a1l">Fingerprint of the image</small><div class="hash" id="td-a1"></div></div>
+              <div class="verdict hide" id="td-av" role="status"></div>
+            </div></li>
+          </ol>
+        </div>
+        <div class="btns part-btns">
+          <button id="td-start" type="button" class="btn mint" hidden>Start the custody log <svg class="ico"><use href="#i-arrow"/></svg></button>
+          <button id="td-back" type="button" class="btn line sm">Pick a different device</button>
+        </div>
+      </div>
+
+      <!-- PART 2: custody -->
+      <div id="td-tool" class="part" hidden>
+      <div class="guide" id="td-guide">
+        <div class="g-now" aria-live="polite">
+          <span class="g-count" id="td-gcount">Step 1 of 8</span>
+          <h3 id="td-gtitle">Type your name</h3>
+          <p id="td-gtext"></p>
+          <div class="btns tight">
+            <button class="btn line sm" id="td-gback" type="button" hidden><svg class="ico"><use href="#i-back"/></svg>Back a step</button>
+            <button class="btn mint sm" id="td-gshow" type="button">Show me where <svg class="ico"><use href="#i-arrow"/></svg></button>
+            <button class="btn mint sm" id="td-gagain" type="button" hidden>Start over with another device</button>
+          </div>
+          <p class="g-last" id="td-glast" hidden></p>
+        </div>
+        <div class="g-side">
+          <div class="g-prog"><span id="td-gbar"></span></div>
+          <ol class="g-steps" id="td-gsteps" aria-label="Mission steps"></ol>
+        </div>
+      </div>
+      <!-- case banner: the device under examination, and who is handling it -->
+      <div class="c-case">
+        <div class="cc-photo">
+          <img id="td-bardev" src="img/dev-hdd.webp" alt="" width="1200" height="670">
+          <span class="cc-tag">Sample evidence</span>
+        </div>
+        <div class="cc-info">
+          <span class="case-kicker">Case 2026-12-4, under examination</span>
+          <h3 class="cc-name" id="td-devname">Portable hard drive</h3>
+          <p class="cc-sub" id="td-devlabel">512 GB image, sample data</p>
+          <div class="cc-row">
+            <div class="c-algo">
+              <label for="td-algo">Hash type</label>
+              <select id="td-algo">
+                <option value="MD5">MD5</option>
+                <option value="SHA-1">SHA-1</option>
+                <option value="SHA-256" selected>SHA-256</option>
+                <option value="SHA-512">SHA-512</option>
+              </select>
+            </div>
+          </div>
+          <p class="c-algonote" id="td-algonote"></p>
+          <button id="td-change" type="button" class="btn line sm cc-change">Change device</button>
+        </div>
+      </div>
+
+      <!-- status tiles -->
+      <div class="c-tiles">
+        <div class="tile mint"><span class="t-ico"><svg class="ico"><use href="#i-user"/></svg></span><span class="t-name">Evidence holder</span><b id="td-holder">Nate Paige</b></div>
+        <div class="tile status" id="td-statustile"><span class="t-ico"><svg class="ico"><use href="#i-ok"/></svg></span><span class="t-name">Status</span><b><span class="badge ok" id="td-badge">Review</span></b></div>
+        <div class="tile dark"><span class="t-ico"><svg class="ico"><use href="#i-flag"/></svg></span><span class="t-name">Open flags</span><b id="td-flagcount">0</b></div>
+        <div class="tile dark"><span class="t-ico"><svg class="ico"><use href="#i-clock"/></svg></span><span class="t-name">Log entries</span><b id="td-entries">1</b></div>
+      </div>
+      <p class="c-tilesnote"><svg class="ico"><use href="#i-warn"/></svg><span>Where the case starts: Nate Paige imaged this device in Part 1, so he holds it and the log has one entry. It shows as Review until someone re-checks the file.</span></p>
+
+      <div class="c-grid">
+        <!-- evidence file -->
+        <div class="card c-file">
+          <div class="card-h"><h3>Change the hash, or accept it</h3></div>
+          <p class="hint">Decide what happens to the evidence. Change it and the fingerprint changes. Accept it and the fingerprint stays the same. Step 5 checks it either way.</p>
+          <textarea id="td-txt" spellcheck="false" aria-label="Evidence file contents"></textarea>
+          <div class="choice" id="td-choice" tabindex="-1" role="group" aria-label="Step 4: change the hash or accept it">
+            <button id="td-flip" type="button" class="choice-btn change"><svg class="ico"><use href="#i-bad"/></svg><span><b>Change the hash</b><small>Flip one bit of the file</small></span></button>
+            <button id="td-accept" type="button" class="choice-btn accept"><svg class="ico"><use href="#i-check"/></svg><span><b>Accept the hash</b><small>Leave the file unchanged</small></span></button>
+          </div>
+          <div class="btns tight"><button id="td-undo" type="button" class="btn line sm"><svg class="ico"><use href="#i-reset"/></svg>Undo my changes</button><span class="hint small">Or edit the text yourself.</span></div>
+        </div>
+
+        <!-- fingerprint check: gauge, both hashes and the verdict together -->
+        <div class="card c-print">
+          <div class="card-h"><h3>Fingerprint check</h3><span class="hint small">Original fingerprint vs. the file right now</span></div>
+          <div class="cp-grid">
+            <div class="cp-gauge">
+              <div class="gauge" id="td-gauge" style="--p:100">
+                <svg viewBox="0 0 200 120" aria-hidden="true">
+                  <path class="g-track" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/>
+                  <path class="g-fill" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/>
+                </svg>
+                <div class="g-val"><b id="td-pct">100%</b><small>of characters match</small></div>
+              </div>
+            </div>
+            <div class="cp-hashes">
+              <div class="hashbox"><small id="td-l0">Original fingerprint, logged at collection</small><div class="hash" id="td-h0"></div></div>
+              <div class="cp-vs" aria-hidden="true">compared with</div>
+              <div class="hashbox now" id="td-box1"><small>Fingerprint of the file right now</small><div class="hash" id="td-h1"></div></div>
+            </div>
+          </div>
+          <div class="verdict" id="td-verdict" role="status"><span class="v-ico" aria-hidden="true"></span><span id="td-vtext">Match. The file is unchanged.</span></div>
+          <p class="hint small">Changing a single bit scrambles almost every character. That is why a hash catches any edit.</p>
+          <ul class="flagl" id="td-flagl" aria-label="Current flags"></ul>
+        </div>
+
+        <!-- step 1: sign in -->
+        <div class="card c-name">
+          <div class="card-h"><h3>Sign in with your name</h3></div>
+          <p class="hint">Every entry in a custody log needs a person attached to it.</p>
+              <form class="who-form" id="td-whoform" autocomplete="off">
+                <label for="td-who">Your name</label>
+                <div class="who-row">
+                  <input id="td-who" type="text" maxlength="30" placeholder="Type your name" autocomplete="off" enterkeyhint="done">
+                  <button class="btn mint sm" type="submit">Enter <svg class="ico"><use href="#i-arrow"/></svg></button>
+                </div>
+              </form>
+              <div class="signed" id="td-signed" hidden>
+                <span class="sg-ico"><svg class="ico"><use href="#i-check"/></svg></span>
+                <span class="sg-txt"><small>Signed in as</small><b id="td-whoname"></b></span>
+                <button type="button" class="btn line sm" id="td-whoedit">Change</button>
+              </div>
+                    </div>
+
+        <!-- step 2: take custody -->
+        <div class="card c-custody">
+          <div class="card-h"><h3>Take custody</h3></div>
+          <p class="hint">The evidence is still with Nate Paige. Take it so the log records the handoff to you.</p>
+          <div class="btns"><button id="td-take" type="button" class="btn mint sm"><svg class="ico"><use href="#i-user"/></svg>Take custody</button></div>
+          <details class="extra">
+            <summary>Optional: hand it to someone else</summary>
+            <p class="hint small">Try this before you take custody and the chain breaks (BROKEN_CHAIN).</p>
+            <div class="xfer">
+              <label class="sr" for="td-toName">Hand evidence to</label>
+              <input id="td-toName" type="text" maxlength="30" placeholder="Hand it to (a name), then press Enter" autocomplete="off" enterkeyhint="send">
+              <button id="td-xfer" type="button" class="btn line sm"><svg class="ico"><use href="#i-swap"/></svg>Record transfer</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- step 3: first integrity check -->
+        <div class="card c-verify">
+          <div class="card-h"><h3>Run the integrity check</h3></div>
+          <p class="hint">Re-hashes the file and records the result under your name. The file is untouched, so this should PASS.</p>
+          <div class="btns"><button id="td-verify" type="button" class="btn mint sm"><svg class="ico"><use href="#i-check"/></svg>Verify now</button></div>
+          <details class="extra">
+            <summary>Optional: let time pass</summary>
+            <p class="hint small">Moves the demo clock ahead 72 hours. Entries more than 48 hours apart raise TIME_GAP.</p>
+            <div class="btns"><button id="td-ff" type="button" class="btn line sm"><svg class="ico"><use href="#i-clock"/></svg>Fast-forward 3 days</button></div>
+          </details>
+        </div>
+
+        <!-- step 5: check again after tampering -->
+        <div class="card c-verify2">
+          <div class="card-h"><h3>Check it again</h3></div>
+          <p class="hint" id="td-v2hint">Run the same check again on whatever you chose in step 4.</p>
+          <div class="btns"><button id="td-verify2" type="button" class="btn mint sm"><svg class="ico"><use href="#i-check"/></svg>Verify again</button></div>
+        </div>
+
+        <!-- step 6: try to edit -->
+        <div class="card c-edit">
+          <div class="card-h"><h3>Try to cover it up</h3></div>
+          <p class="hint">Try to change a past record the normal way. The database refuses, because the log is append-only.</p>
+          <div class="btns"><button id="td-edit" type="button" class="btn line sm"><svg class="ico"><use href="#i-lock"/></svg>Attempt an edit</button></div>
+        </div>
+
+        <!-- step 7: bypass -->
+        <div class="card c-bypass">
+          <div class="card-h"><h3>Go around the protection</h3></div>
+          <p class="hint">Switch off the database protection and rewrite the record directly. The hash chain still catches it.</p>
+          <div class="btns"><button id="td-bypass" type="button" class="btn danger sm">Bypass the protection and edit</button></div>
+        </div>
+
+        <!-- step 8: report -->
+        <div class="card c-report">
+          <div class="card-h"><h3>Print the custody report</h3></div>
+          <p class="hint">Opens the report a court would see: both fingerprints, every flag and the full custody history.</p>
+          <div class="btns"><button id="td-report" type="button" class="btn mint sm"><svg class="ico"><use href="#i-print"/></svg>Open printable report</button></div>
+        </div>
+
+        <!-- log -->
+        <div class="card c-log">
+          <div class="card-h">
+            <h3>Custody log</h3>
+            <div class="btns tight"><button id="td-reset" type="button" class="btn line sm"><svg class="ico"><use href="#i-reset"/></svg>Start over</button></div>
+          </div>
+          <p class="hint">Every action above lands here. Each entry is sealed with a SHA-256 hash that includes the entry before it.</p>
+          <div class="log-table" role="table" aria-label="Custody log">
+            <div class="lt-head" role="row"><span role="columnheader">#</span><span role="columnheader">Time (UTC)</span><span role="columnheader">Event</span><span role="columnheader">Result</span><span role="columnheader">Seal</span></div>
+            <div id="td-log"></div>
+          </div>
+        </div>
+      </div>
+      </div><!-- /td-tool -->
+    </div>
+    <p class="tool-note">This is a simulation in your browser. The real tracker runs these checks on actual files and stores the log in SQLite, where database triggers block edits and deletes.</p>
+  </div>
+</section>
+
+<!-- ============================================ POSTER -->
+<section class="section" id="poster" aria-labelledby="poster-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sh-l"><span class="eyebrow"><i>05</i>Poster</span><h2 id="poster-h">Catching tampered digital evidence automatically</h2></div>
+      <p>The research poster for my IT 499 capstone with Prof. Thoms: objectives, method, test results and conclusions on one page.</p>
+    </div>
+    <div class="poster-grid reveal">
+      <a class="poster-img" href="media/hashmenow-poster.pdf" target="_blank" rel="noopener" aria-label="Open the full poster as a PDF">
+        <img src="media/poster-preview.webp" alt="Capstone poster: Catching Tampered Digital Evidence Automatically, by Nate Paige" width="1400" height="1050" loading="lazy">
+      </a>
+      <div class="poster-side">
+        <ul class="poster-facts">
+          <li><b>20 of 20</b><span>modified files caught, including a single flipped bit</span></li>
+          <li><b>0 of 20</b><span>false alarms on untouched files</span></li>
+          <li><b>~60 of 64</b><span>hash characters change when one bit flips, across 1,000 trials</span></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn mint" href="media/hashmenow-poster.pdf" target="_blank" rel="noopener">Open the poster (PDF) <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <a class="btn line" href="media/hashmenow-poster.pdf" download="Nate_Paige_hashmenow_poster.pdf">Download</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ ABOUT -->
+<section class="section" id="about" aria-labelledby="about-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sh-l"><span class="eyebrow"><i>06</i>About</span><h2 id="about-h">Built by Nate Paige</h2></div>
+      <p>Information Technology, Cal State Channel Islands. IT 499 Capstone.</p>
+    </div>
+    <div class="about-grid reveal">
+      <div class="about-card">
+        <span class="about-mono" aria-hidden="true">NP</span>
+        <div>
+          <b>Nate Paige</b>
+          <span>IT 499 Capstone · Prof. Thoms</span>
+        </div>
+      </div>
+      <div class="about-copy">
+        <p>I'm an Information Technology student at Cal State Channel Islands, and digital forensics is the part of IT I keep coming back to. Evidence is only useful if you can prove nobody touched it, and most teams still track that in a spreadsheet and a one-time hash.</p>
+        <p>#hashmenow is my answer to that. I designed and built the whole thing myself: the Flask and SQLite tracker, the append-only custody log with its hash chain, the PDF custody report, the batch tests, and this site with its in-browser simulation.</p>
+        <p class="about-thanks">Thanks to Prof. Thoms for guidance and feedback throughout the project.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ CLOSING CALL TO ACTION -->
+<section class="cta" aria-labelledby="cta-h">
+  <div class="wrap cta-inner reveal">
+    <span class="eyebrow"><i>07</i>Try it</span>
+    <h2 id="cta-h">See it catch a tampered file.</h2>
+    <p>Pick a device, image it, flip a single bit, and watch the fingerprint and the custody log give it away. It takes about two minutes.</p>
+    <div class="cta-row">
+      <a class="btn mint" href="#tool">Run the simulation <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <a class="btn line" href="#how">How it works</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <img class="foot-logo" src="img/logo-lockup.webp" alt="#hashmenow, Evidence Integrity Tracker" width="1000" height="249" loading="lazy">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="#how">How it works</a>
+      <a href="#flags">What it flags</a>
+      <a href="#tool">Simulation</a>
+      <a href="#poster">Poster</a>
+      <a href="#about">About</a>
+    </nav>
+    <p class="foot-note">IT 499 Capstone, Cal State Channel Islands. Every case, person and file in the simulation is sample data. Method informed by NIST SP 800-86 and ISO/IEC 27037.</p>
+  </div>
+</footer>
+
+<div id="td-toast" role="alert" hidden></div>
+
+<script src="nav.js?v=20261204"></script>
+<script src="rain.js?v=20261204"></script>
+<script src="tool.js?v=20261204"></script>
+</body>
+</html>

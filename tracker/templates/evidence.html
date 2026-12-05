@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ ev.label }}</h1>
+<p class="sub">Case {{ ev.case_number }} · {{ ev.size_bytes }} bytes · <span class="pill {{ status }}">{{ {'ok':'Clean','warn':'Review','bad':'Problem'}[status] }}</span></p>
+
+<div class="card">
+  <h2>Original SHA-256</h2>
+  <div class="hash">{{ ev.sha256_original }}</div>
+  {% for f in flags %}<div class="flag {{ f[1] }}"><b>{{ f[0] }}</b>{{ f[2] }}</div>{% endfor %}
+  <form class="inline" method="post" action="{{ url_for('do_verify', eid=ev.id) }}" style="margin-top:12px">
+    <select name="actor_id">{% for h in handlers %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}</select>
+    <button>Verify now</button>
+  </form>
+  <p style="margin-top:12px"><a href="{{ url_for('evidence_report', eid=ev.id) }}">Download custody report (PDF)</a></p>
+</div>
+
+<div class="card">
+  <h2>Custody history</h2>
+  <ul class="timeline">
+  {% for e in events %}
+    <li class="{{ e.result or '' }}">
+      <b>{{ e.event_type|capitalize }}</b>
+      {% if e.event_type == 'transfer' %}: {{ e.from_name }} to {{ e.to_name }}{% elif e.event_type == 'acquired' %} by {{ e.to_name }}{% else %} by {{ e.actor_name }}: {{ e.result|upper }}{% endif %}
+      <small>{{ e.occurred_at }} · {{ e.detail }}</small>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Record a transfer</h2>
+  <form method="post" action="{{ url_for('do_transfer', eid=ev.id) }}">
+    <label>From</label>
+    <select name="from_id">{% for h in handlers %}<option value="{{ h.id }}" {{ 'selected' if h.id == holder }}>{{ h.name }}</option>{% endfor %}</select>
+    <label>To</label>
+    <select name="to_id">{% for h in handlers %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}</select>
+    <label>Note</label>
+    <input type="text" name="detail" placeholder="Reason for transfer">
+    <p><button>Log transfer</button></p>
+  </form>
+</div>
+{% endblock %}

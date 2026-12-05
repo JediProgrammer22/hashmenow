@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Live demo: catch a tampered file</h1>
+<p class="sub">Four steps, all on this page. Pick an item, then work down the list.</p>
+
+<form method="get" class="card inline">
+  <label style="margin:0">Evidence item</label>
+  <select name="item" onchange="this.form.submit()">
+    {% for i in items %}<option value="{{ i.id }}" {{ 'selected' if i.id == ev.id }}>{{ i.label }}</option>{% endfor %}
+  </select>
+  <span class="pill {{ status }}">{{ {'ok':'Clean','warn':'Review','bad':'Problem'}[status] }}</span>
+</form>
+
+<div class="card">
+  <h2>Hash comparison</h2>
+  <div class="compare">
+    <div class="ok"><small>Original hash, logged at collection</small><span class="hash">{{ ev.sha256_original }}</span></div>
+    <div class="{{ 'ok' if matches else 'bad' }}"><small>File on disk right now</small><span class="hash">{{ live_hash or 'FILE MISSING' }}</span></div>
+  </div>
+  {% for f in flags %}<div class="flag {{ f[1] }}"><b>{{ f[0] }}</b>{{ f[2] }}</div>{% endfor %}
+</div>
+
+<div class="card steps">
+  <div class="step"><div>
+    <h2>Evidence is logged and hashed</h2>
+    <p class="sub" style="margin:0">That already happened when this item was collected. The original hash above is the fingerprint.</p>
+  </div></div>
+</div>
+
+<div class="card steps" style="counter-reset:s 1">
+  <div class="step"><div>
+    <h2>Tamper with the file</h2>
+    <p class="sub">Simulates someone changing the evidence. This flips one bit in the first byte.</p>
+    <form method="post" action="{{ url_for('demo_tamper', eid=ev.id) }}"><button class="danger">Flip one byte</button></form>
+  </div></div>
+</div>
+
+<div class="card steps" style="counter-reset:s 2">
+  <div class="step"><div>
+    <h2>Run the integrity check</h2>
+    <p class="sub">Re-hashes the file and writes the result into the custody log.</p>
+    <form class="inline" method="post" action="{{ url_for('do_verify', eid=ev.id) }}">
+      <input type="hidden" name="next" value="{{ url_for('demo', item=ev.id) }}">
+      <select name="actor_id">{% for h in handlers %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}</select>
+      <button>Verify now</button>
+    </form>
+  </div></div>
+</div>
+
+<div class="card steps" style="counter-reset:s 3">
+  <div class="step"><div>
+    <h2>Try to edit the custody log</h2>
+    <p class="sub">Attempts a direct SQL UPDATE on the first custody record. The database should refuse it.</p>
+    <form method="post" action="{{ url_for('demo_edit', eid=ev.id) }}"><button class="ghost">Attempt an edit</button></form>
+  </div></div>
+</div>
+
+<div class="card">
+  <h2>Custody log for this item</h2>
+  <ul class="timeline">
+  {% for e in events %}
+    <li class="{{ e.result or '' }}">
+      <b>{{ e.event_type|capitalize }}</b>
+      {% if e.event_type == 'transfer' %}: {{ e.from_name }} to {{ e.to_name }}{% elif e.event_type == 'acquired' %} by {{ e.to_name }}{% else %} by {{ e.actor_name }}: {{ e.result|upper }}{% endif %}
+      <small>{{ e.occurred_at }} · {{ e.detail }}</small>
+    </li>
+  {% endfor %}
+  </ul>
+  <p><a class="btn" href="{{ url_for('evidence_report', eid=ev.id) }}">Download custody report (PDF)</a></p>
+  <form method="post" action="{{ url_for('demo_reset', eid=ev.id) }}">
+    <button class="ghost">Reset demo (restore the original file)</button>
+  </form>
+</div>
+{% endblock %}
